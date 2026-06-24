@@ -324,3 +324,59 @@ Use Raycast toast messages and list empty states:
 ## Unresolved Questions
 
 - Should "enabled projects" mean all projects currently active for the authenticated Odoo.sh user, or a separate user-managed allow-list inside Raycast? This plan defaults to all active Odoo.sh projects with an optional `hiddenProjectSlugs` preference.
+
+# Implementation Notes
+
+## Progress
+
+- Scaffolded a standard Raycast TypeScript extension with `package.json`, `tsconfig.json`, `raycast-env.d.ts`, and `src/open-odoo-sh-project.tsx`.
+- Added dependencies: `cheerio`, `sql.js`, `@types/sql.js`, `jest`, `ts-jest`, and React/Node types.
+- Implemented source layout:
+  - `src/odoo/types.ts`
+  - `src/odoo/parseProjects.ts`
+  - `src/odoo/fetchProjects.ts`
+  - `src/auth/browserProfiles.ts`
+  - `src/auth/chromiumCookies.ts`
+  - `src/auth/firefoxCookies.ts`
+  - `src/auth/cookieHeader.ts`
+  - `src/cache/projectCache.ts`
+- Implemented the Raycast command UI with searchable list, accessories, primary/secondary actions, and error empty states.
+- Added extension preferences for browser priority, cache TTL, hidden project slugs, and Safari enablement.
+- Created a synthetic HTML fixture at `src/__tests__/fixtures/odoo-sh-project-page.html` because no fixture file was supplied in the repo.
+- Added unit tests for parsing, cookie matching, Chromium decryption, fetch/auth validation, and cache TTL.
+- Added a 512×512 `assets/command-icon.png`.
+- Copied `node_modules/sql.js/dist/sql-wasm.wasm` into `assets/sql-wasm.wasm` and created `src/auth/sqlJsLoader.ts` to load it from `environment.assetsPath` at runtime.
+- Added `.gitignore`.
+- Added `README.md` with usage instructions.
+
+## Verification
+
+- `npm run typecheck` passes (`tsc --noEmit`).
+- `npm test` passes with 25 tests across 5 suites.
+- `npx ray lint` passes.
+- `npx ray build -e dist -o ./dist` succeeds and the output includes `dist/assets/sql-wasm.wasm`.
+
+## Decisions and Deviations
+
+- **Cookie expiry normalization:** The plan described filtering by expiry but did not prescribe where to convert browser-specific expiry formats. I normalized Chromium `expires_utc` (Windows FILETIME) and Firefox `expiry` (Unix seconds) to Unix milliseconds inside the cookie readers, so `cookieHeader.ts` can compare all cookies uniformly.
+- **`searchText` removed:** Raycast's `List.Item` does not expose a `searchText` prop; search is driven by `title`, `subtitle`, and `keywords`. I replaced the proposed `searchText` with `keywords` covering slug, status, version, location, GitHub URL, and collaborators.
+- **No `@raycast/utils`:** The plan suggested `@raycast/utils`; it was removed because the command uses plain React hooks instead of `usePromise`.
+- **Synthetic fixture:** The plan referenced a "provided Odoo.sh project page HTML", but no such file existed in the repo. I authored a synthetic fixture that matches the documented selectors and includes both kanban cards and list rows.
+- **Test isolation:** Tests run with `--runInBand` because parallel workers loading `sql.js` concurrently triggered `database is locked` errors on Node v25. A `NODE_OPTIONS=--localstorage-file=...` flag is also required on Node 25 because Jest's Node environment exposes `localStorage`.
+- **Cookie domain matching:** Treat a bare `odoo.sh` cookie domain as matching `www.odoo.sh`, because Chrome normalizes some domain cookies differently.
+- **Request headers:** Added a realistic `User-Agent` and other browser-like `Sec-Fetch-*` headers; some sites (including Odoo.sh) reject or redirect requests without a plausible browser UA.
+- **Session info parsing:** Replaced the fragile regex with a brace-balancing parser so nested `odoo.__session_info__` JSON is parsed correctly.
+- **Debug logging:** Added console logs for each profile attempt showing cookie count, response status, final URL, and auth-detection signals (visible in Raycast's command log).
+- **Chromium prefix handling:** Refined `stripChromePrefix` to handle both 16- and 32-byte host digests by validating that the stripped value looks like a printable cookie value of reasonable length.
+- **WASM bundling:** `sql.js` loads `sql-wasm.wasm`. I copied the WASM into `assets/sql-wasm.wasm` and added `src/auth/sqlJsLoader.ts`, which reads the WASM from `environment.assetsPath` (falling back to `node_modules/sql.js/dist` in tests) and passes it to `initSqlJs({ wasmBinary })`. The Raycast build copies `assets/` into `dist/assets/`, so the bundled extension includes the WASM.
+- **Package manifest fixes:** `ray lint` required a valid Raycast author, a `label` on checkbox preferences, and a 512×512 icon in the `assets/` folder. These were adjusted accordingly.
+- **Safari:** Safari support is limited to profile discovery when `enableSafari` is true. Binary-cookie parsing is not implemented; it is treated as having zero matching cookies.
+
+## Blockers
+
+- None.
+
+## Tradeoffs
+
+- Chromium cookie decryption uses the synchronous `crypto.pbkdf2Sync` path from the CodexBar reference. This is acceptable for a short list of cookies but could be made async if needed.
+- The HTML parser is tolerant of missing optional fields but does not attempt to recover if Odoo.sh removes `.o_project_card_container[data-name]` entirely; in that case the parser returns an empty list and the fetcher reports a parse error.

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "digifiers-raycast-odoosh",
+  "title": "Odoo.sh Project Launcher",
+  "description": "Open Odoo.sh projects from a searchable list using existing browser sessions.",
+  "icon": "command-icon.png",
+  "author": "hansdesmet",
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "open-odoo-sh-project",
+      "title": "Open Odoo.sh Project",
+      "description": "List and open your Odoo.sh projects",
+      "mode": "view"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "browserPriority",
+      "type": "textfield",
+      "title": "Browser Priority",
+      "description": "Comma-separated browser order used to find an authenticated Odoo.sh session.",
+      "default": "chrome,brave,edge,vivaldi,firefox",
+      "required": false
+    },
+    {
+      "name": "projectCacheTtlMinutes",
+      "type": "textfield",
+      "title": "Cache TTL (minutes)",
+      "description": "How long to keep the project list before refreshing.",
+      "default": "10",
+      "required": false
+    },
+    {
+      "name": "hiddenProjectSlugs",
+      "type": "textfield",
+      "title": "Hidden Project Slugs",
+      "description": "Comma-separated project slugs to hide from the list.",
+      "default": "",
+      "required": false
+    },
+    {
+      "name": "enableSafari",
+      "type": "checkbox",
+      "title": "Enable Safari Support",
+      "label": "Enable Safari Support",
+      "description": "Attempt to read Safari cookies (requires Full Disk Access).",
+      "default": false,
+      "required": false
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.96.0",
+    "cheerio": "^1.0.0",
+    "sql.js": "^1.13.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.0.10",
+    "@types/sql.js": "^1.4.11",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.7.3"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "prepublishOnly": "echo 'This command is no longer supported. Instead, run `npx @raycast/migrate@latest` to migrate to the new CLI.' && exit 1",
+    "publish": "echo 'This command is no longer supported. Instead, run `npx @raycast/migrate@latest` to migrate to the new CLI.' && exit 1",
+    "typecheck": "tsc --noEmit",
+    "test": "NODE_OPTIONS='--localstorage-file=/tmp/jest-localstorage.json' jest --runInBand"
+  }
+}

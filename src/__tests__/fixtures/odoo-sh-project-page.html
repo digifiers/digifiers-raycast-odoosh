@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Your Projects | Odoo.sh</title>
+</head>
+<body>
+  <script>
+    odoo = {};
+    odoo.__session_info__ = {"uid": 42, "is_public": false, "company_id": 1};
+  </script>
+
+  <div class="o_project_kanban_view">
+    <div class="o_project_card_container"
+         data-name="dacar"
+         data-subscription_code="SUB-12345"
+         data-collaborators="alice@example.com, bob@example.com">
+      <div class="o_project_card_header">
+        <a href="/project/dacar">dacar</a>
+        <span class="o_sh_notification_badge">3</span>
+      </div>
+      <table class="o_project_card_infos">
+        <tr>
+          <td>License</td>
+          <td>Valid</td>
+        </tr>
+        <tr>
+          <td>Status</td>
+          <td>Production</td>
+        </tr>
+        <tr>
+          <td>Version</td>
+          <td>17.0</td>
+        </tr>
+        <tr>
+          <td>Location</td>
+          <td>Europe</td>
+        </tr>
+      </table>
+      <div class="o_project_card_actions">
+        <a href="/project/dacar/settings">Settings</a>
+        <a href="https://github.com/enshift/dacar-odoo.git" target="_blank">GitHub</a>
+      </div>
+    </div>
+
+    <div class="o_project_card_container"
+         data-name="demo-project"
+         data-subscription_code="SUB-99999"
+         data-collaborators="">
+      <div class="o_project_card_header">
+        <a href="/project/demo-project">demo-project</a>
+      </div>
+      <table class="o_project_card_infos">
+        <tr>
+          <td>License</td>
+          <td>Trial</td>
+        </tr>
+        <tr>
+          <td>Status</td>
+          <td>Development</td>
+        </tr>
+        <tr>
+          <td>Version</td>
+          <td>16.0</td>
+        </tr>
+        <tr>
+          <td>Location</td>
+          <td>Americas</td>
+        </tr>
+      </table>
+      <div class="o_project_card_actions">
+        <a href="/project/demo-project/settings">Settings</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Duplicate list representation of the same projects -->
+  <table class="o_project_list_view">
+    <tbody>
+      <tr data-name="dacar"
+          data-subscription_code="SUB-12345"
+          data-collaborators="alice@example.com, bob@example.com">
+        <td><a href="/project/dacar">dacar</a></td>
+        <td>SUB-12345</td>
+        <td>Production</td>
+        <td>17.0</td>
+        <td>Europe</td>
+      </tr>
+      <tr data-name="demo-project"
+          data-subscription_code="SUB-99999"
+          data-collaborators="">
+        <td><a href="/project/demo-project">demo-project</a></td>
+        <td>SUB-99999</td>
+        <td>Development</td>
+        <td>16.0</td>
+        <td>Americas</td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>

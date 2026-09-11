@@ -151,10 +151,10 @@ function formatDiagnostics(diagnostics: ProfileDiagnostic[]): string {
       if (d.status !== undefined) parts.push(`status=${d.status}`);
       if (d.finalUrl) parts.push(`finalUrl=${d.finalUrl}`);
       if (d.authenticated !== undefined) parts.push(`authenticated=${d.authenticated}`);
-      if (d.hasSessionInfo) parts.push(`sessionIsPublic=${d.sessionIsPublic ?? "unknown"}`);
       if (d.keychainError) parts.push(`keychainError=${d.keychainError}`);
       if (d.readError) parts.push(`readError=${d.readError}`);
       if (d.networkError) parts.push(`networkError=${d.networkError}`);
+      if (d.rpcError) parts.push(`rpcError=${d.rpcError}`);
       return parts.join("\n  ");
     })
     .join("\n\n");

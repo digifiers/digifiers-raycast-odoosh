@@ -51,7 +51,6 @@
   ],
   "dependencies": {
     "@raycast/api": "^1.96.0",
-    "cheerio": "^1.0.0",
     "sql.js": "^1.13.0"
   },
   "devDependencies": {

@@ -52,6 +52,28 @@ async function createFirefoxCookieDb(
   db.close();
 }
 
+function rpcSuccess(result: unknown): string {
+  return JSON.stringify({ jsonrpc: "2.0", id: 0, result });
+}
+
+function rpcSessionExpired(): string {
+  return JSON.stringify({
+    jsonrpc: "2.0",
+    id: null,
+    error: {
+      code: 0,
+      message: "Odoo Server Error",
+      data: {
+        name: "odoo.http.SessionExpiredException",
+        debug: "",
+        message: "Session expired",
+        arguments: ["Session expired"],
+        context: {},
+      },
+    },
+  });
+}
+
 describe("fetchProjects", () => {
   const originalFetch = global.fetch;
   let tempDir: string;
@@ -90,12 +112,12 @@ describe("fetchProjects", () => {
     }
   });
 
-  it("treats a login redirect as unauthenticated", async () => {
+  it("treats a SessionExpiredException as unauthenticated", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      url: "https://www.odoo.sh/web/login?redirect=/project",
-      text: async () => "<html></html>",
+      url: "https://www.odoo.sh/app/projects",
+      text: async () => rpcSessionExpired(),
     });
 
     const result = await fetchProjects([await makeProfile()]);
@@ -105,36 +127,78 @@ describe("fetchProjects", () => {
     }
   });
 
-  it("treats is_public true as unauthenticated", async () => {
+  it("posts the JSON-RPC payload to the projects endpoint with cookies", async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      url: "https://www.odoo.sh/app/projects",
+      text: async () => rpcSuccess({ repos: [] }),
+    });
+    global.fetch = fetchMock;
+
+    const result = await fetchProjects([await makeProfile()]);
+
+    expect(result.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://www.odoo.sh/app/projects");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ id: 0, jsonrpc: "2.0", method: "call", params: {} });
+    expect(init.headers.Cookie).toContain("session_id=test-session");
+    expect(init.headers["Content-Type"]).toBe("application/json");
+  });
+
+  it("returns parsed projects from an authenticated response", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      url: "https://www.odoo.sh/project",
-      text: async () => `
-        <html>
-          <script>odoo = {}; odoo.__session_info__ = {"is_public": true};</script>
-        </html>
-      `,
+      url: "https://www.odoo.sh/app/projects",
+      text: async () =>
+        rpcSuccess({
+          hosting_user_id: 83053,
+          repos: [
+            {
+              id: 218817,
+              name: "dacar-odoo",
+              owner: "enshift",
+              odoo_branch: "17.0",
+              project_name: "dacar",
+              technical_name: "enshift-dacar-odoo-218817",
+              project_url: "https://www.odoo.sh/project/dacar",
+              subscription_validity: "valid",
+              url: "https://github.com/enshift/dacar-odoo.git",
+              production_build_id: [10692752, "enshift-dacar-odoo-main-10692752"],
+              days_left: 0,
+              user_is_admin: true,
+              collaborators: ["hansds"],
+              subscription_code: "M231129110357707",
+              notification_counts: {
+                unseen_count: 0,
+                unseen_max_level: "info",
+                count_by_level: {},
+                items: [],
+              },
+              geolocation: "Europe",
+            },
+          ],
+        }),
     });
 
     const result = await fetchProjects([await makeProfile()]);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.type).toBe("auth");
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.projects).toHaveLength(1);
+      expect(result.data.projects[0].slug).toBe("dacar");
+      expect(result.data.sourceBrowser).toBe("firefox");
     }
   });
 
-  it("treats an authenticated zero-project page as valid", async () => {
+  it("treats an authenticated zero-project response as valid", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      url: "https://www.odoo.sh/project",
-      text: async () => `
-        <html>
-          <script>odoo = {}; odoo.__session_info__ = {"is_public": false};</script>
-          <h1>Your Projects</h1>
-        </html>
-      `,
+      url: "https://www.odoo.sh/app/projects",
+      text: async () => rpcSuccess({ hosting_user_id: 1, repos: [] }),
     });
 
     const result = await fetchProjects([await makeProfile()]);
@@ -144,26 +208,29 @@ describe("fetchProjects", () => {
     }
   });
 
-  it("returns parsed projects from an authenticated page", async () => {
+  it("returns a parse error for a non-JSON response", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      url: "https://www.odoo.sh/project",
-      text: async () => `
-        <html>
-          <script>odoo = {}; odoo.__session_info__ = {"is_public": false};</script>
-          <div class="o_project_card_container" data-name="dacar">
-            <a href="/project/dacar">dacar</a>
-          </div>
-        </html>
-      `,
+      url: "https://www.odoo.sh/app/projects",
+      text: async () => "<html>Gateway error</html>",
     });
 
     const result = await fetchProjects([await makeProfile()]);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.data.projects).toHaveLength(1);
-      expect(result.data.projects[0].slug).toBe("dacar");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.type).toBe("parse");
+    }
+  });
+
+  it("returns a network error when the request fails", async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error("getaddrinfo ENOTFOUND"));
+
+    const result = await fetchProjects([await makeProfile()]);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.type).toBe("network");
+      expect(result.error.details).toContain("ENOTFOUND");
     }
   });
 });
